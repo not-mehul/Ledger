@@ -185,15 +185,18 @@
 
   <div class="logbook-controls">
     <div class="search-row">
-      <input
-        type="search"
-        id="searchLogbook"
-        class="input search-bar"
-        placeholder={t('ledger.search')}
-        aria-label={t('ledger.search')}
-        enterkeyhint="search"
-        bind:value={query}
-      />
+      <label class="search-field search-bar">
+        <Icon name="search" />
+        <input
+          type="search"
+          id="searchLogbook"
+          class="input"
+          placeholder={t('ledger.search')}
+          aria-label={t('ledger.search')}
+          enterkeyhint="search"
+          bind:value={query}
+        />
+      </label>
       {#if ledger.entries.length > 1}
         <button
           type="button"

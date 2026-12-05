@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitSegments } from 'dusk-dawn';
   import Icon from './ui/Icon.svelte';
   import { EGGS, eggsFound } from '../lib/delight';
   import type { BackupFrequency, ThemeSetting } from '../domain/doc';
@@ -85,10 +86,10 @@
 </script>
 
 <div id="viewSettings" role="tabpanel" aria-labelledby="tabSettings">
-  <div class="panel">
-    <div class="section-head"><h2>{t('settings.appearance')}</h2></div>
-    <div class="setting-row">
-      <span class="t-field-label" id="themeLabel">{t('settings.theme')}</span>
+  <h2 class="t-section-label">{t('settings.appearance')}</h2>
+  <div class="panel settings-group">
+    <div class="settings-row">
+      <span class="settings-row-text"><span class="settings-row-title" id="themeLabel">{t('settings.theme')}</span></span>
       <div class="segmented" role="radiogroup" aria-labelledby="themeLabel">
         {#each THEMES as opt (opt.value)}
           <button type="button" role="radio" aria-checked={settings.theme === opt.value} data-theme-option={opt.value} onclick={() => update({ theme: opt.value })}>
@@ -99,18 +100,16 @@
     </div>
   </div>
 
-  <div class="panel">
-    <div class="section-head"><h2>{t('metrics.title')}</h2></div>
-    <div class="settings-group">
-      <button type="button" class="settings-row" id="metricsEditor" aria-haspopup="dialog" onclick={() => (metricsOpen = true)}>
-        <span class="settings-row-icon"><Icon name="chart" size={20} /></span>
-        <span class="settings-row-text">
-          <span class="settings-row-title">{t('metrics.edit')}</span>
-          <span class="settings-row-hint">{t('metrics.count', { count: metricCount })}{hiddenCount ? ` · ${t('metrics.hiddenCount', { count: hiddenCount })}` : ''}</span>
-        </span>
-        <Icon name="chevronRight" class="settings-row-chevron" />
-      </button>
-    </div>
+  <h2 class="t-section-label">{t('metrics.title')}</h2>
+  <div class="panel settings-group">
+    <button type="button" class="settings-row" id="metricsEditor" aria-haspopup="dialog" onclick={() => (metricsOpen = true)}>
+      <span class="settings-row-icon"><Icon name="chart" size={20} /></span>
+      <span class="settings-row-text">
+        <span class="settings-row-title">{t('metrics.edit')}</span>
+        <span class="settings-row-hint">{t('metrics.count', { count: metricCount })}{hiddenCount ? ` · ${t('metrics.hiddenCount', { count: hiddenCount })}` : ''}</span>
+      </span>
+      <Icon name="chevronRight" class="settings-row-chevron" />
+    </button>
   </div>
   {#if metricsOpen}
     <Sheet title={t('metrics.title')} onclose={() => (metricsOpen = false)}>
@@ -119,8 +118,8 @@
   {/if}
 
   <!-- Backup, as BookShelf has it: the folder, how often, back up now or stop. -->
+  <h2 class="t-section-label">{t('backup.title')}</h2>
   <div class="panel" id="backupSection">
-    <div class="section-head"><h2>{t('backup.title')}</h2></div>
     <p class="t-hint">{t('backup.hint')}</p>
     <div class="settings-group">
       <div class="settings-row">
@@ -136,7 +135,7 @@
     </div>
 
     <span class="t-field-label every-label" id="backupEveryLabel">{t('backup.every')}</span>
-    <div class="segmented full" role="radiogroup" aria-labelledby="backupEveryLabel">
+    <div class="segmented full" role="radiogroup" aria-labelledby="backupEveryLabel" use:fitSegments>
       {#each EVERY as opt (opt.value)}
         <button type="button" role="radio" aria-checked={settings.autoBackup === opt.value} data-every={opt.value} onclick={() => update({ autoBackup: opt.value })}>
           {t(opt.key)}
@@ -146,7 +145,7 @@
     <p class="t-hint">{settings.autoBackup === 'off' ? t('backup.onlyNow') : t('backup.whenDue')}</p>
 
     {#if settings.syncFolder}
-      <div class="backup-actions">
+      <div class="btn-row backup-actions">
         <button type="button" class="btn btn-muted" id="btnStopBackup" onclick={stop}>{t('backup.stop')}</button>
         <button type="button" class="btn btn-primary" id="btnBackupNow" disabled={backup.busy} onclick={backUp}>{t('backup.now')}</button>
       </div>
@@ -154,29 +153,27 @@
     <p class="t-hint backup-notice" class:warning={shownNotice?.kind === 'err'} id="backupNotice" role="status" aria-live="polite">{shownNotice?.text ?? ''}</p>
   </div>
 
-  <div class="panel">
-    <div class="section-head"><h2>{t('data.title')}</h2></div>
+  <h2 class="t-section-label">{t('data.title')}</h2>
+  <div class="panel settings-group">
     {#each ledger.setAside as file (file)}
       <p class="t-hint warning" id="setAsideNotice">{t('storage.setAside', { file })}</p>
     {/each}
-    <div class="settings-group">
-      <div class="settings-row">
-        <span class="settings-row-icon"><Icon name="upload" size={20} /></span>
-        <span class="settings-row-text">
-          <span class="settings-row-title">{t('restore.title')}</span>
-          <span class="settings-row-hint">{t('restore.hint')}</span>
-        </span>
-        <!-- The button is the file picker's label. -->
-        <label class="btn btn-muted file-button" class:busy={restoring}>
-          {restoring ? t('restore.working') : t('restore.button')}
-          <input type="file" id="importFile" class="visually-hidden" accept=".json,.zip,application/json,application/zip" disabled={restoring} onchange={(e) => onRestore(e.currentTarget)} />
-        </label>
-      </div>
+    <div class="settings-row">
+      <span class="settings-row-icon"><Icon name="upload" size={20} /></span>
+      <span class="settings-row-text">
+        <span class="settings-row-title">{t('restore.title')}</span>
+        <span class="settings-row-hint">{t('restore.hint')}</span>
+      </span>
+      <!-- The button is the file picker's label. -->
+      <label class="btn btn-muted file-button" class:busy={restoring}>
+        {restoring ? t('restore.working') : t('restore.button')}
+        <input type="file" id="importFile" class="visually-hidden" accept=".json,.zip,application/json,application/zip" disabled={restoring} onchange={(e) => onRestore(e.currentTarget)} />
+      </label>
     </div>
   </div>
 
+  <h2 class="t-section-label">{t('about.title')}</h2>
   <div class="panel about">
-    <div class="section-head"><h2>{t('about.title')}</h2></div>
     <p class="t-hint" id="aboutVersion">Ledger · {t('about.version', { version: __APP_VERSION__ })} · {t('app.designedBy')}</p>
     <p class="t-hint" id="eggCount">{t('about.eggs', { found: eggsFound(), total: EGGS.length })}</p>
     <p class="t-hint">{t('about.attribution')}</p>
@@ -187,13 +184,16 @@
   .warning {
     color: var(--danger);
   }
-  .setting-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1rem;
-    flex-wrap: wrap;
+  /* The package's settings groups (style.md §8.17): a label, then a panel. */
+  .t-section-label {
+    display: block;
+    margin: 1.25rem 0 0;
+  }
+  .t-section-label:first-child {
+    margin-top: 0;
+  }
+  .t-section-label + .panel {
+    margin-top: 0.75rem;
   }
   .t-hint {
     margin-bottom: 0.75rem;
@@ -202,23 +202,14 @@
     display: block;
     margin: 1.25rem 0 0.5rem;
   }
-  /* One row sharing the width evenly, as BookShelf's: never wraps to a second line. */
   .segmented.full {
-    display: flex;
-    flex-wrap: nowrap;
-    width: 100%;
     margin-bottom: 0.5rem;
   }
-  .segmented.full > button {
-    flex: 1 1 0;
-    min-width: 0;
-    padding-inline: 0.5rem;
+  /* At large text the theme's segments wrap inside the row, not past it. */
+  .settings-row > .segmented {
+    max-width: 100%;
   }
   .backup-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.5rem;
     margin-top: 0.75rem;
   }
   .backup-notice {

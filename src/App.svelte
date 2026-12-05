@@ -11,7 +11,7 @@
   import SettingsView from './components/SettingsView.svelte';
   import Modal from './components/ui/Modal.svelte';
   import Icon from './components/ui/Icon.svelte';
-  import { IconTabs, Toast, konami, markStuck, play, secretTaps } from 'dusk-dawn';
+  import { eyebrowDate, IconTabs, Toast, konami, markStuck, play, secretTaps } from 'dusk-dawn';
   import { cheer, hatch } from './lib/delight';
 
   type MainTab = Exclude<Tab, 'settings'>;
@@ -30,7 +30,7 @@
       icon: tab.icon,
     })),
   );
-  const today = $derived(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }));
+  const today = $derived(eyebrowDate(new Date(), locale()));
 
   $effect(() => applyTheme(ledger.settings.theme));
   // Always the phone's own language (one of the four, else English).
