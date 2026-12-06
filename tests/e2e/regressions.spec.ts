@@ -133,6 +133,7 @@ test('L12: a long ledger draws a page of cards at a time', async ({ page }, info
   await writeFile(file, JSON.stringify({ schemaVersion: 2, entries }));
   await page.click('#tabSettings');
   await page.setInputFiles('#importFile', file);
+  await page.getByRole('button', { name: 'Merge', exact: true }).click(); // the preview first (style.md §8.27)
   await expect(page.locator('#toast')).toContainText('150 added');
   await page.click('#settingsBack');
   await page.click('#tabLogbook');

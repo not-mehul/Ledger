@@ -26,6 +26,7 @@ async function importCities(page: Page, info: TestInfo, count = CITIES.length) {
   await writeFile(file, JSON.stringify({ app: 'ledger', schemaVersion: 2, entries }));
   await page.click('#tabSettings');
   await page.setInputFiles('#importFile', file);
+  await page.getByRole('button', { name: 'Merge', exact: true }).click(); // the preview first (style.md §8.27)
   await expect(page.locator('#toast')).toContainText('Restored');
   await page.click('#settingsBack'); // Settings is a secondary screen, with no tabs
   await page.click('#tabInsights');

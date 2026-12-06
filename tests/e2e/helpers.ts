@@ -103,6 +103,7 @@ export async function importPlaces(page: Page, file: string, places: readonly Se
   await writeFile(file, JSON.stringify({ schemaVersion: 2, entries }));
   await page.click('#tabSettings');
   await page.setInputFiles('#importFile', file);
+  await page.getByRole('button', { name: 'Merge', exact: true }).click(); // the preview first (style.md §8.27)
   await expect(page.locator('#toast')).toContainText('Restored');
   await page.click('#settingsBack');
 }

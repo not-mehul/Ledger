@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { fitSegments } from 'dusk-dawn';
+  import { RestorePreview, Switch, WavyProgress, fitSegments, reveal, type RestoreRow } from 'dusk-dawn';
   import Icon from './ui/Icon.svelte';
   import { EGGS, eggsFound } from '../lib/delight';
   import type { BackupFrequency, ThemeSetting } from '../domain/doc';
   import { relativeTime, t, type MessageKey } from '../i18n/index.svelte';
   import { ledger } from '../state/ledger.svelte';
-  import { restoreFile } from '../state/transfer';
+  import { readBackup, restoreParsed, type ParsedImport } from '../state/transfer';
+  import { haptics, setHaptics } from '../state/haptics.svelte';
+  import { locale } from '../i18n/index.svelte';
+  import Modal from './ui/Modal.svelte';
   import { backup } from '../state/backup.svelte';
   import { ui } from '../state/ui.svelte';
   import MetricsEditor from './MetricsEditor.svelte';
@@ -74,13 +77,42 @@
     notice = null;
   }
 
+  // A chosen backup is read and shown beside the ledger first; nothing
+  // changes until Merge or Replace (style.md §8.27).
+  let pending = $state.raw<{ parsed: ParsedImport; made: string; rows: RestoreRow[] } | null>(null);
   async function onRestore(input: HTMLInputElement) {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    let parsed: ParsedImport;
+    try {
+      parsed = await readBackup(file);
+    } catch (err) {
+      console.error('Restore failed:', err);
+      ui.notify(t('import.failed'), 'error');
+      return;
+    }
+    if (!parsed.entries.length) {
+      ui.notify(t('import.none'), 'error');
+      return;
+    }
+    const countries = (list: readonly { country?: string }[]) => new Set(list.map((e) => e.country).filter(Boolean)).size;
+    const date = new Date(file.lastModified).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
+    pending = {
+      parsed,
+      made: t('preview.made', { date }),
+      rows: [
+        { label: t('preview.entries'), here: ledger.entries.length, backup: parsed.entries.length },
+        { label: t('preview.countries'), here: countries(ledger.entries), backup: countries(parsed.entries) },
+      ],
+    };
+  }
+  async function confirmRestore(mode: 'merge' | 'replace') {
+    if (!pending) return;
     restoring = true;
-    const { message, ok } = await restoreFile(file);
+    const { message, ok } = await restoreParsed(pending.parsed, mode);
     restoring = false;
+    pending = null;
     ui.notify(message, ok ? 'success' : 'error');
   }
 </script>
@@ -92,12 +124,13 @@
       <span class="settings-row-text"><span class="settings-row-title" id="themeLabel">{t('settings.theme')}</span></span>
       <div class="segmented" role="radiogroup" aria-labelledby="themeLabel">
         {#each THEMES as opt (opt.value)}
-          <button type="button" role="radio" aria-checked={settings.theme === opt.value} data-theme-option={opt.value} onclick={() => update({ theme: opt.value })}>
+          <button type="button" role="radio" aria-checked={settings.theme === opt.value} data-theme-option={opt.value} onclick={(e) => void reveal(e.currentTarget, () => update({ theme: opt.value }))}>
             {t(opt.key)}
           </button>
         {/each}
       </div>
     </div>
+    <Switch id="switchHaptics" checked={haptics.on} label={t('settings.haptics')} hint={t('settings.hapticsHint')} onchange={setHaptics} />
   </div>
 
   <h2 class="t-section-label">{t('metrics.title')}</h2>
@@ -150,6 +183,8 @@
         <button type="button" class="btn btn-primary" id="btnBackupNow" disabled={backup.busy} onclick={backUp}>{t('backup.now')}</button>
       </div>
     {/if}
+    <!-- Long work shows it is going, with words saying what (style.md §8.21). -->
+    {#if backup.busy}<WavyProgress label={t('backup.working')} />{/if}
     <p class="t-hint backup-notice" class:warning={shownNotice?.kind === 'err'} id="backupNotice" role="status" aria-live="polite">{shownNotice?.text ?? ''}</p>
   </div>
 
@@ -170,7 +205,31 @@
         <input type="file" id="importFile" class="visually-hidden" accept=".json,.zip,application/json,application/zip" disabled={restoring} onchange={(e) => onRestore(e.currentTarget)} />
       </label>
     </div>
+    {#if restoring}<WavyProgress label={t('restore.working')} />{/if}
   </div>
+
+  {#if pending}
+    <Modal title={t('preview.title')} closeLabel={t('action.close')} onclose={() => !restoring && (pending = null)}>
+      <RestorePreview
+        made={pending.made}
+        rows={pending.rows}
+        busy={restoring}
+        labels={{
+          what: t('preview.what'),
+          here: t('preview.here'),
+          backup: t('preview.backup'),
+          mode: t('preview.mode'),
+          merge: t('preview.merge'),
+          replace: t('preview.replace'),
+          mergeHint: t('preview.mergeHint'),
+          replaceHint: t('preview.replaceHint'),
+          cancel: t('action.cancel'),
+        }}
+        onconfirm={confirmRestore}
+        oncancel={() => (pending = null)}
+      />
+    </Modal>
+  {/if}
 
   <h2 class="t-section-label">{t('about.title')}</h2>
   <div class="panel about">
