@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { liftToastAbove } from 'dusk-dawn';
+  import { liftToastAbove, searchKeys } from 'dusk-dawn';
   import Icon from './ui/Icon.svelte';
   import { tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
@@ -21,7 +21,32 @@
   import Sheet from './Sheet.svelte';
 
   let query = $state('');
-  let sortMode = $state<SortMode>('date');
+  // The order chosen is remembered on this phone (style.md §8.6).
+  const SORT_KEY = 'ledger.sort';
+  const savedSort = (() => {
+    try {
+      return localStorage.getItem(SORT_KEY);
+    } catch {
+      return null;
+    }
+  })();
+  let sortMode = $state<SortMode>(savedSort === 'score' || savedSort === 'city' ? savedSort : 'date');
+  function chooseSort(mode: SortMode) {
+    sortMode = mode;
+    try {
+      localStorage.setItem(SORT_KEY, mode);
+    } catch {
+      // Private mode: the order lasts until the app closes.
+    }
+  }
+
+  // The list settles in, card after card, as the tab opens (style.md §11.2),
+  // not as a search or Show more changes it.
+  let arriving = $state(true);
+  $effect(() => {
+    const timer = setTimeout(() => (arriving = false), 900);
+    return () => clearTimeout(timer);
+  });
   let filter = $state<EntryFilter>({});
   const filtering = $derived(isFiltering(filter));
   // Folded away until asked for, so the list starts high; it stays open while a filter is set.
@@ -150,7 +175,7 @@
     try {
       const removed = await ledger.deleteEntry(entry.id);
       if (!removed) return;
-      ui.notify(t('toast.deleted'), 'info', {
+      ui.notify(t('toast.deleted', { title: removed.city }), 'info', {
         label: t('action.undo'),
         run: () =>
           void ledger.restoreEntry(removed).catch((err: unknown) => {
@@ -185,15 +210,19 @@
 
   <div class="logbook-controls">
     <div class="search-row">
-      <input
-        type="search"
-        id="searchLogbook"
-        class="input search-bar"
-        placeholder={t('ledger.search')}
-        aria-label={t('ledger.search')}
-        enterkeyhint="search"
-        bind:value={query}
-      />
+      <label class="search-field search-bar">
+        <Icon name="search" />
+        <input
+          type="search"
+          id="searchLogbook"
+          class="input"
+          placeholder={t('ledger.search')}
+          aria-label={t('ledger.search')}
+          enterkeyhint="search"
+          bind:value={query}
+          use:searchKeys
+        />
+      </label>
       {#if ledger.entries.length > 1}
         <button
           type="button"
@@ -214,7 +243,7 @@
       <span class="t-field-label" id="sortLabel">{t('ledger.sort')}</span>
       <div class="segmented" role="radiogroup" aria-labelledby="sortLabel">
         {#each SORTS as s (s.mode)}
-          <button type="button" role="radio" data-sort={s.mode} aria-checked={sortMode === s.mode} aria-label={s.name && t(s.name)} onclick={() => (sortMode = s.mode)}>
+          <button type="button" role="radio" data-sort={s.mode} aria-checked={sortMode === s.mode} aria-label={s.name && t(s.name)} onclick={() => chooseSort(s.mode)}>
             {t(s.key)}
           </button>
         {/each}
@@ -264,7 +293,7 @@
     </button>
   {/if}
 
-  <div id="entriesList">
+  <div id="entriesList" class:dd-stagger={arriving}>
     {#if !ledger.entries.length}
       <EmptyState
         icon="map-pin"

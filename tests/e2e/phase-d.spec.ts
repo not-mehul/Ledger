@@ -16,6 +16,7 @@ async function seed(page: Page, file: string) {
   await writeFile(file, JSON.stringify({ schemaVersion: 2, entries: ENTRIES.map((e) => ({ ...e, savedAt: '2025-01-01T00:00:00Z' })) }));
   await page.click('#tabSettings');
   await page.setInputFiles('#importFile', file);
+  await page.getByRole('button', { name: 'Merge', exact: true }).click(); // the preview first (style.md §8.27)
   await expect(page.locator('#toast')).toContainText('Restored');
 }
 

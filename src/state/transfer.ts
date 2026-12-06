@@ -33,12 +33,13 @@ export function describeImport(s: ImportSummary): string {
   return t('import.done', { summary: parts.join(', ') });
 }
 
-export async function restoreFile(file: File): Promise<{ message: string; ok: boolean }> {
+/** Restores a backup already read (style.md §8.27): Merge adds to the ledger, Replace leaves only the backup. */
+export async function restoreParsed(parsed: ParsedImport, mode: 'merge' | 'replace'): Promise<{ message: string; ok: boolean }> {
   try {
-    const parsed = await readBackup(file);
-    if (!parsed.entries.length) return { message: t('import.none'), ok: false };
-    const summary = await ledger.import(parsed);
-    return { message: describeImport(summary), ok: true };
+    if (mode === 'merge') return { message: describeImport(await ledger.import(parsed)), ok: true };
+    const summary = await ledger.replaceWith(parsed);
+    const removed = summary.removed ? ` ${t('import.removed', { count: summary.removed })}` : '';
+    return { message: describeImport(summary) + removed, ok: true };
   } catch (err) {
     console.error('Restore failed:', err);
     return { message: t('import.failed'), ok: false };

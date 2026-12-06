@@ -4,12 +4,14 @@
 // ============================================================
 
 import { App as CapacitorApp } from '@capacitor/app';
-import { dismissOverlay } from 'dusk-dawn';
+import { dismissOverlay, setFeel, startFeel, startIconMotion } from 'dusk-dawn';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import { detectLocale, locale, setLocale, t } from './i18n/index.svelte';
 import { listenForLinks } from './platform/incoming';
+import { selectTick, successTick, tick } from './platform/haptics';
 import { applyTheme } from './platform/theme';
+import { haptics } from './state/haptics.svelte';
 import { ledger } from './state/ledger.svelte';
 import { backup } from './state/backup.svelte';
 import { ui } from './state/ui.svelte';
@@ -23,6 +25,12 @@ async function start(): Promise<void> {
   applyTheme(ledger.settings.theme);
   // Always the phone's own language (one of the four, else English).
   await setLocale(detectLocale()).catch(() => undefined);
+
+  // Haptics (style.md §11.4): a tick on choices, a buzz on milestones, both
+  // off with the switch in Settings. Icons move when pressed (§11.5).
+  setFeel({ driver: { select: selectTick, tick, success: successTick }, enabled: () => haptics.on });
+  startFeel(document);
+  startIconMotion(document);
 
   mount(App, { target: document.getElementById('app')! });
   // An unreadable ledger was moved aside and a new one started: say so (Settings keeps the note).

@@ -11,7 +11,7 @@
   import SettingsView from './components/SettingsView.svelte';
   import Modal from './components/ui/Modal.svelte';
   import Icon from './components/ui/Icon.svelte';
-  import { IconTabs, Toast, konami, markStuck, play, secretTaps } from 'dusk-dawn';
+  import { axisStage, eyebrowDate, IconTabs, Toast, konami, markStuck, play, secretTaps } from 'dusk-dawn';
   import { cheer, hatch } from './lib/delight';
 
   type MainTab = Exclude<Tab, 'settings'>;
@@ -30,7 +30,8 @@
       icon: tab.icon,
     })),
   );
-  const today = $derived(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }));
+  const today = $derived(eyebrowDate(new Date(), locale()));
+  const tabIndex = $derived(TABS.findIndex((tab) => tab.id === ui.tab));
 
   $effect(() => applyTheme(ledger.settings.theme));
   // Always the phone's own language (one of the four, else English).
@@ -75,7 +76,8 @@
   <div class="glow glow-3"></div>
 </div>
 
-<div class="container">
+<!-- .dd-screen: what slides going to Settings and back (style.md §11.2). -->
+<div class="container dd-screen">
   {#snippet actions()}
     <button type="button" class="btn-icon" id="tabSettings" aria-label={t('tabs.settings')} title={t('tabs.settings')} onclick={() => ui.go('settings')}><Icon name="settings" size={20} /></button>
   {/snippet}
@@ -118,6 +120,8 @@
     </nav>
   {/if}
 
+  <!-- Tabs slide in from the side they are on (style.md §11.2). -->
+  <div use:axisStage={Math.max(0, tabIndex)}>
   <!-- The form stays mounted so a half-filled entry survives tab switches. -->
   <div hidden={ui.tab !== 'entry'}><EntryForm /></div>
   {#if ui.tab === 'ledger'}
@@ -131,7 +135,9 @@
     {#await import('./components/insights/InsightsView.svelte') then { default: InsightsView }}
       <InsightsView />
     {/await}
-  {:else if ui.tab === 'settings'}
+  {/if}
+  </div>
+  {#if ui.tab === 'settings'}
     <SettingsView />
   {/if}
 </div>

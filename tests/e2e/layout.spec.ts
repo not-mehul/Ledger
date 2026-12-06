@@ -20,6 +20,7 @@ async function seed(page: Page, info: import('@playwright/test').TestInfo, n = 3
   await writeFile(file, JSON.stringify({ schemaVersion: 2, entries }));
   await page.click('#tabSettings');
   await page.setInputFiles('#importFile', file);
+  await page.getByRole('button', { name: 'Merge', exact: true }).click(); // the preview first (style.md §8.27)
   await expect(page.locator('#toast')).toContainText('Restored');
   await page.click('#settingsBack'); // Settings is a secondary screen, with no tabs
 }
@@ -32,6 +33,8 @@ for (const width of [360, 412]) {
       await openApp(page);
       await seed(page, info);
       await page.click('#tabLogbook');
+      // Measured once the tab has slid into place (style.md §11.2).
+      await page.waitForFunction(() => !document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'axis-in' && a.playState === 'running'));
       const buttons = page.locator('.sort-row [role="radio"]');
       const tops = await Promise.all((await buttons.all()).map(async (b) => Math.round((await box(b)).y)));
       expect(new Set(tops).size).toBe(1);
@@ -83,7 +86,7 @@ test('a toast stays above the compare tray', async ({ page }, info) => {
   await page.click('[data-action="compare"]');
   await page.locator('.entry-card-header').nth(1).click();
   await page.locator('.entry-card').nth(1).locator('[data-action="delete"]').click();
-  await expect(page.locator('#toast')).toContainText('deleted');
+  await expect(page.locator('#toast')).toContainText('Deleted “Kyoto”.');
   expect(overlaps(await box(page.locator('.toast')), await box(page.locator('#compareTray')))).toBe(false);
 });
 

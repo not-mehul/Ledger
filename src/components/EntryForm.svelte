@@ -18,7 +18,7 @@
   import MonthPicker from './MonthPicker.svelte';
   import ScoreDial from './ScoreDial.svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { clearDraft, readDraft, writeDraft } from '../state/draft';
+  import { clearDraft, readDraft, writeDraft, type Draft } from '../state/draft';
 
   type Located = Pick<Entry, 'country' | 'lat' | 'lon'>;
 
@@ -163,24 +163,47 @@
 
   // The form as you go, kept on the phone so it comes back if Android closes
   // Ledger while you're in another app. Gone once saved or cleared.
+  function current(): Draft {
+    return { city, region, month, notes, ratings: { ...ratings }, skipped: [...skipped], located: { ...located }, pristine, editingId };
+  }
+  const blank = (d: Draft) => d.pristine && !d.city.trim() && !d.region.trim() && !d.notes.trim();
+  function apply(d: Draft) {
+    city = d.city;
+    region = d.region;
+    month = d.month;
+    notes = d.notes;
+    ratings = { ...d.ratings };
+    skipped.clear();
+    for (const id of d.skipped) skipped.add(id);
+    located = { ...d.located };
+    pristine = d.pristine;
+    editingId = d.editingId;
+  }
   const restored = readDraft();
   if (restored) {
-    city = restored.city;
-    region = restored.region;
-    month = restored.month;
-    notes = restored.notes;
-    ratings = restored.ratings;
-    for (const id of restored.skipped) skipped.add(id);
-    located = restored.located;
-    pristine = restored.pristine;
-    editingId = restored.editingId;
+    apply(restored);
     queueMicrotask(() => ui.notify(t('form.draftRestored')));
   }
   $effect(() => {
-    const draft = { city, region, month, notes, ratings: { ...ratings }, skipped: [...skipped], located: { ...located }, pristine, editingId };
-    if (draft.pristine && !draft.city.trim() && !draft.region.trim() && !draft.notes.trim()) clearDraft();
+    const draft = current();
+    if (blank(draft)) clearDraft();
     else writeDraft(draft);
   });
+
+  // Clear on a half-filled form discards it, with Undo, which brings it back
+  // as it was (style.md §8.12).
+  function clearForm() {
+    const was = current();
+    reset();
+    if (blank(was)) return;
+    ui.notify(t('draft.discarded'), 'success', {
+      label: t('action.undo'),
+      run: () => {
+        apply(was);
+        ui.go('entry');
+      },
+    });
+  }
 
   // "Near me": the phone's location, asked for only on this tap, matched to
   // the offline town list here on the phone. Nothing is sent anywhere.
@@ -479,7 +502,7 @@
         {#if placed}<span class="bar-placing">{t('form.placingShort', { position: placed.position, of: placed.of })}</span>{/if}
       </span>
     </div>
-    <button type="button" class="btn-icon" id="btnClear" aria-label={t('action.clear')} title={t('action.clear')} onclick={reset}><Icon name="reset" size={20} /></button>
+    <button type="button" class="btn-icon" id="btnClear" aria-label={t('action.clear')} title={t('action.clear')} onclick={clearForm}><Icon name="reset" size={20} /></button>
     <button type="button" class="btn btn-primary" id="btnSave" disabled={saving} onclick={save}>
       {editingId ? t('form.update') : t('form.save')}
     </button>

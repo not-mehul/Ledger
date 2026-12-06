@@ -1,5 +1,6 @@
 // Navigation and transient UI state shared between components.
 
+import { navigate } from 'dusk-dawn';
 import type { Entry } from '../domain/entry';
 import type { EntryPrefill } from '../platform/incoming';
 
@@ -125,10 +126,23 @@ class UiState {
   /** Where Settings, a secondary screen, goes back to. */
   private returnTo: Exclude<Tab, 'settings'> = 'entry';
 
+  /**
+   * Shows a section. Settings slides in, a screen deeper, and back out
+   * (style.md §11.2); between the main tabs the content slides on its own
+   * (axisStage in App).
+   */
   go(tab: Tab): void {
-    if (tab === 'settings' && this.tab !== 'settings') this.returnTo = this.tab;
-    this.tab = tab;
-    globalThis.scrollTo?.({ top: 0 });
+    const from = this.tab;
+    if (tab === from) {
+      globalThis.scrollTo?.({ top: 0 });
+      return;
+    }
+    if (tab === 'settings') this.returnTo = from as Exclude<Tab, 'settings'>;
+    const direction = tab === 'settings' ? 'forward' : from === 'settings' ? 'back' : 'none';
+    void navigate(direction, () => {
+      this.tab = tab;
+      globalThis.scrollTo?.({ top: 0 });
+    });
   }
 
   /** Leaves Settings for the section it was opened from. */

@@ -173,6 +173,33 @@ class LedgerState {
     });
   }
 
+  /**
+   * Restore's Replace (style.md §8.27): only the backup's entries are left.
+   * Each is stamped now, so a sync takes it over the copy it replaced, and
+   * what only this phone had is gone (the next sync deletes it there too).
+   * The backup's metrics join this phone's, as a merge does.
+   */
+  replaceWith(parsed: ParsedImport): Promise<ImportSummary & { removed: number }> {
+    return this.mutate((doc) => {
+      const had = new Map(doc.entries.map((e) => [e.id, e]));
+      const keep = new Set(parsed.entries.map((e) => e.id));
+      const entries = parsed.entries.map((e) => ({ ...e, savedAt: nextSavedAt(had.get(e.id)?.savedAt ?? e.savedAt) }));
+      const added = parsed.entries.filter((e) => !had.has(e.id)).length;
+      const merged = parsed.config ? mergeConfig(doc.config, parsed.config) : { config: doc.config, added: 0 };
+      return [
+        { ...doc, config: merged.config, entries },
+        {
+          added,
+          updated: entries.length - added,
+          unchanged: 0,
+          skipped: parsed.skipped,
+          metricsAdded: merged.added,
+          removed: doc.entries.filter((e) => !keep.has(e.id)).length,
+        },
+      ];
+    });
+  }
+
   import(parsed: ParsedImport): Promise<ImportSummary> {
     return this.mutate((doc) => {
       const plan = mergeImported(doc.entries, parsed.entries);

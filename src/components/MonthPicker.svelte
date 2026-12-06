@@ -44,7 +44,8 @@
   aria-expanded={open}
   onclick={show}
 >
-  {formatMonth(value, locale())}
+  <Icon name="calendar" />
+  <span class="picker-value">{formatMonth(value, locale())}</span>
 </button>
 
 {#if open}

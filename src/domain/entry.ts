@@ -1,3 +1,4 @@
+import { matchesQuery } from 'dusk-dawn';
 import { normalizeMonth } from '../lib/dates';
 import { RATING_MAX, RATING_MIN } from './metrics';
 import { scoreTier, type Ratings, type TierId } from './score';
@@ -123,15 +124,9 @@ export function filterEntries(
   query: string,
   countryNames: (code: string) => readonly string[] = () => [],
 ): Entry[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [...entries];
-  return entries.filter(
-    (e) =>
-      e.city.toLowerCase().includes(q) ||
-      e.state.toLowerCase().includes(q) ||
-      e.notes.toLowerCase().includes(q) ||
-      (!!e.country && countryNames(e.country).some((n) => n.toLowerCase().includes(q))),
-  );
+  // Every word, in any order, accents and case ignored (style.md §8.6).
+  if (!query.trim()) return [...entries];
+  return entries.filter((e) => matchesQuery(query, e.city, e.state, e.notes, e.country ? countryNames(e.country) : null));
 }
 
 /** Narrowing the ledger to one country, year or tier. An empty field lets everything through. */

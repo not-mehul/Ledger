@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { countUp } from 'dusk-dawn';
   import type { Entry } from '../../domain/entry';
   import { yearReview } from '../../domain/insights';
   import { categoryName, locale, t } from '../../i18n/index.svelte';
@@ -26,13 +27,15 @@
   const regionNames = $derived(new Intl.DisplayNames([locale()], { type: 'region' }));
   const countryList = $derived(review.countries.map((c) => regionNames.of(c) ?? c).join(' · '));
 
+  // `n` is the number each one counts up to (style.md §11.2); `value` is it written out.
   const stats = $derived([
-    { id: 'cities', value: number.format(review.cities), label: t('insights.statCities') },
-    { id: 'countries', value: number.format(review.countries.length), label: t('insights.statCountries') },
-    { id: 'months', value: number.format(review.months), label: t('insights.statMonths') },
-    { id: 'distance', value: number.format(review.distanceKm), label: t('insights.statDistance') },
-    { id: 'average', value: review.averageScore === null ? '—' : review.averageScore.toFixed(1), label: t('insights.statAverage') },
+    { id: 'cities', n: review.cities, decimals: 0, value: number.format(review.cities), label: t('insights.statCities') },
+    { id: 'countries', n: review.countries.length, decimals: 0, value: number.format(review.countries.length), label: t('insights.statCountries') },
+    { id: 'months', n: review.months, decimals: 0, value: number.format(review.months), label: t('insights.statMonths') },
+    { id: 'distance', n: review.distanceKm, decimals: 0, value: number.format(review.distanceKm), label: t('insights.statDistance') },
+    { id: 'average', n: review.averageScore, decimals: 1, value: review.averageScore === null ? '—' : review.averageScore.toFixed(1), label: t('insights.statAverage') },
   ]);
+  const show = (n: number, decimals: number) => (decimals ? n.toFixed(decimals) : number.format(n));
 
   const place = (e: Entry) => `${e.city}, ${e.state}`;
 
@@ -65,7 +68,12 @@
     {#each stats as stat (stat.id)}
       <div class="stat" data-stat={stat.id}>
         <dt>{stat.label}</dt>
-        <dd>{stat.value}</dd>
+        {#if stat.n === null}
+          <dd>{stat.value}</dd>
+        {:else}
+          {@const decimals = stat.decimals}
+          <dd use:countUp={{ value: stat.n, decimals, format: (n) => show(n, decimals) }}>{stat.value}</dd>
+        {/if}
       </div>
     {/each}
   </dl>

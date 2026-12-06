@@ -131,7 +131,7 @@ fieldset {
 .score-panel {
   background: var(--modal-bg);
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius);
+  border-radius: var(--corner-lg);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   padding: 1.375rem 1.5rem;
@@ -368,7 +368,7 @@ input[type='range'].metric-slider::-moz-range-thumb {
 .entry-card {
   background: var(--panel-bg);
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius);
+  border-radius: var(--corner-lg);
   margin-bottom: 0.875rem;
   overflow: hidden;
 }
@@ -639,11 +639,8 @@ input[type='range'].metric-slider:focus-visible {
 
 /* ─── Large text (WCAG 1.4.4) ─────────────────────────────────────
    At 200% text, buttons wrap instead of running off the screen, and a
-   section heading's average drops below a long category name. */
-.btn {
-  max-width: 100%;
-  white-space: normal;
-}
+   section heading's average drops below a long category name. (Buttons
+   wrap in the package.) */
 .section-head {
   flex-wrap: wrap;
 }

@@ -48,7 +48,7 @@ test('validates, saves, dedupes, edits and deletes entries', async ({ page }) =>
   // Deleting offers an undo instead of asking first.
   await page.click('[data-action="delete"]');
   await expect(page.locator('.empty-title')).toHaveText('No cities yet');
-  await expect(page.locator('#toast')).toContainText('Entry deleted.');
+  await expect(page.locator('#toast')).toContainText('Deleted “austin”.');
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.locator('.entry-city-name')).toHaveText('austin, TEXAS');
   await page.reload();
